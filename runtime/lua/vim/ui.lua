@@ -67,7 +67,7 @@ function M.select(items, opts, on_choice)
   local choices = { opts.prompt or 'Select one of:' }
   local format_item = opts.format_item or tostring
   for i, item in
-    ipairs(items --[[@as any[] ]])
+  ipairs(items --[[@as any[] ]])
   do
     table.insert(choices, string.format('%d: %s', i, format_item(item)))
   end
@@ -216,6 +216,19 @@ function M.open(path, opt)
   return vim.system(cmd, job_opt), nil
 end
 
+function M.edit(path)
+  -- this remain temporary, we will later check opts if user really want error or not
+  local _, err = vim.uv.fs_stat(path)
+  if err then
+    return nil, "file does not exist"
+  end
+
+  vim.cmd.edit(path)
+  local bufnr = vim.api.nvim_get_current_buf()
+
+  return bufnr, nil
+end
+
 --- Get an available command used to open the path or URL.
 ---
 --- @return string[]|nil # Command, or nil if not found.
@@ -316,10 +329,10 @@ function M._get_urls()
               local url = metadata[id] and metadata[id].url
               if url and match[url] then
                 for _, n in
-                  ipairs(match[url] --[[@as TSNode[] ]])
+                ipairs(match[url] --[[@as TSNode[] ]])
                 do
                   urls[#urls + 1] =
-                    vim.treesitter.get_node_text(n, bufnr, { metadata = metadata[url] })
+                      vim.treesitter.get_node_text(n, bufnr, { metadata = metadata[url] })
                 end
               end
             end
@@ -366,10 +379,10 @@ do
 
       -- Clear finished items
       if
-        ev.data.status == 'success'
-        or ev.data.percent == 100
-        or ev.data.status == 'failed'
-        or ev.data.status == 'cancel'
+          ev.data.status == 'success'
+          or ev.data.percent == 100
+          or ev.data.status == 'failed'
+          or ev.data.status == 'cancel'
       then
         progress[ev.data.id] = nil
       end

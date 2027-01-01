@@ -236,10 +236,10 @@ describe('vim.ui', function()
       end
 
       local md = '[a](https://a.b) [c](https://d.e) f'
-      eq({ 'https://a.b' }, urls('markdown', md, 1)) -- "a"
-      eq({ 'https://a.b' }, urls('markdown', md, 4)) -- start of the URL
+      eq({ 'https://a.b' }, urls('markdown', md, 1))  -- "a"
+      eq({ 'https://a.b' }, urls('markdown', md, 4))  -- start of the URL
       eq({ 'https://d.e' }, urls('markdown', md, 18)) -- "c"
-      eq({ 'f' }, urls('markdown', md, 34)) -- no URL
+      eq({ 'f' }, urls('markdown', md, 34))           -- no URL
 
       local help = 'see https://a.b foo'
       eq({ 'see' }, urls('vimdoc', help, 0))
@@ -267,7 +267,7 @@ describe('vim.ui', function()
       -- tag is URI encoded
       local param = url:match('%?tag=(.*)')
       local tagname =
-        n.api.nvim_buf_get_text(0, tag[2], tag[3], tag[4].end_row, tag[4].end_col, {})[1]
+          n.api.nvim_buf_get_text(0, tag[2], tag[3], tag[4].end_row, tag[4].end_col, {})[1]
       eq(vim.uri.encode(tagname), param)
 
       -- non-nvim tags are ignored
@@ -278,6 +278,26 @@ describe('vim.ui', function()
       n.api.nvim_set_option_value('filetype', 'help', { buf = buf, scope = 'local' })
       local tags = n.api.nvim_buf_get_extmarks(buf, link_ns, 0, -1, {})
       eq(0, #tags)
+    end)
+  end)
+
+  describe('edit()', function()
+    it('existing path', function()
+      local res = exec_lua(function()
+        local path = vim.fs.normalize(vim.fn.tempname())
+        vim.fn.writefile({ "Hello" }, path)
+
+        local bufnr, err = vim.ui.edit(path)
+        assert(bufnr and not err, err)
+
+        local opened = vim.api.nvim_buf_get_name(bufnr)
+        local is_curr = vim.api.nvim_get_current_buf() == bufnr
+
+        return { expected = path, opened = opened, is_curr = is_curr }
+      end)
+
+      eq(res.expected, res.opened)
+      eq(true, res.is_curr)
     end)
   end)
 end)
